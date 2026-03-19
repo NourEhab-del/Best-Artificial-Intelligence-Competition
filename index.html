@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Battle | ملوك البرمجة نور</title>
+    <style>
+        :root { --neon: #00ff88; --bg: #0b0e14; --card: #1a1f2b; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', Tahoma, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .container { background: var(--card); padding: 30px; border-radius: 20px; width: 100%; max-width: 450px; border: 1px solid #333; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.8); }
+        h1 { color: var(--neon); text-shadow: 0 0 10px var(--neon); margin-bottom: 20px; }
+        .model-box { background: #242b3d; padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #333; }
+        .info { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 10px; }
+        .bar-bg { background: #111; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 15px; }
+        .bar { height: 100%; background: var(--neon); width: 0%; transition: 0.8s ease-in-out; }
+        button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: var(--neon); color: #000; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:hover { filter: brightness(1.2); box-shadow: 0 0 15px var(--neon); }
+        button:disabled { background: #444; color: #888; cursor: not-allowed; }
+        .reset-link { margin-top: 15px; font-size: 0.7rem; color: #555; cursor: pointer; text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏆 تصويت الذكاء الاصطناعي</h1>
+    
+    <div class="model-box">
+        <div class="info"><span>ChatGPT</span> <span id="count-chatgpt">0 صوت</span></div>
+        <div class="bar-bg"><div id="bar-chatgpt" class="bar"></div></div>
+        <button class="vote-btn" data-model="chatgpt">صوّت الآن</button>
+    </div>
+
+    <div class="model-box">
+        <div class="info"><span>Gemini 3 Flash</span> <span id="count-gemini">0 صوت</span></div>
+        <div class="bar-bg"><div id="bar-gemini" class="bar"></div></div>
+        <button class="vote-btn" data-model="gemini">صوّت الآن</button>
+    </div>
+
+    <div class="model-box">
+        <div class="info"><span>Qwen Chat</span> <span id="count-qwen">0 صوت</span></div>
+        <div class="bar-bg"><div id="bar-qwen" class="bar"></div></div>
+        <button class="vote-btn" data-model="qwen">صوّت الآن</button>
+    </div>
+
+    <div class="reset-link" onclick="localStorage.removeItem('voted_nour_final'); location.reload();">
+        إعادة تعيين التصويت (للتجربة فقط)
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getDatabase, ref, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCjd2GhP-90uA_Knaa2n0UKclMElPCA6dM",
+        authDomain: "whatts-app-81c7c.firebaseapp.com",
+        databaseURL: "https://whatts-app-81c7c-default-rtdb.firebaseio.com/",
+        projectId: "whatts-app-81c7c",
+        storageBucket: "whatts-app-81c7c.firebasestorage.app",
+        messagingSenderId: "619859448271",
+        appId: "1:619859448271:web:5078a9d80143c88b34c2ba"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // تحديث الأرقام لايف
+    const votesRef = ref(db, 'votes');
+    onValue(votesRef, (snapshot) => {
+        const data = snapshot.val() || {};
+        const models = ['chatgpt', 'gemini', 'qwen'];
+        models.forEach(m => {
+            const count = data[m] || 0;
+            document.getElementById(`count-${m}`).innerText = count + " صوت";
+            document.getElementById(`bar-${m}`).style.width = Math.min(count * 5, 100) + "%";
+        });
+    });
+
+    // وظيفة التصويت
+    window.castVote = (model) => {
+        if (localStorage.getItem('voted_nour_final')) {
+            alert("صوتك متسجل! استخدم زرار 'إعادة التعيين' تحت لو عايز تجرب تاني.");
+            return;
+        }
+
+        const modelRef = ref(db, `votes/${model}`);
+        runTransaction(modelRef, (currentValue) => {
+            return (currentValue || 0) + 1;
+        }).then(() => {
+            localStorage.setItem('voted_nour_final', 'true');
+            updateButtons();
+            alert("تم تسجيل صوتك بنجاح! 🚀");
+        }).catch(err => {
+            alert("فشل التصويت.. تأكد من Rules في فيربيس (Write: true)");
+        });
+    };
+
+    document.querySelectorAll('.vote-btn').forEach(btn => {
+        btn.onclick = () => window.castVote(btn.getAttribute('data-model'));
+    });
+
+    function updateButtons() {
+        if (localStorage.getItem('voted_nour_final')) {
+            document.querySelectorAll('.vote-btn').forEach(b => {
+                b.disabled = true;
+                b.innerText = "تم التصويت";
+            });
+        }
+    }
+    updateButtons();
+</script>
+
+</body>
+      </html>
+  
